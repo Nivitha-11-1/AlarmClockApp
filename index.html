@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alarm Clock App</title>
+  <style>
+    body {
+      font-family: 'Orbitron', sans-serif;
+      background: linear-gradient(135deg, #141e30, #243b55);
+      color: white;
+      text-align: center;
+      padding: 30px;
+    }
+    h1 {
+      font-size: 40px;
+    }
+    .clock {
+      font-size: 60px;
+      margin: 40px 0;
+    }
+    .controls {
+      margin-bottom: 20px;
+    }
+    input[type="time"] {
+      font-size: 18px;
+      padding: 8px;
+      border-radius: 6px;
+      border: none;
+      outline: none;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 10px;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+    }
+    .set-btn { background: #1db954; color: white; }
+    .delete-btn { background: #e74c3c; color: white; }
+    .snooze-btn { background: #f1c40f; color: black; }
+    .dismiss-btn { background: #3498db; color: white; }
+
+    .alarm-list {
+      margin-top: 30px;
+      list-style-type: none;
+      padding: 0;
+    }
+    li {
+      background: rgba(255,255,255,0.1);
+      margin: 8px auto;
+      padding: 10px;
+      width: 250px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>⏰ Alarm Clock App</h1>
+  <div class="clock" id="clock"></div>
+
+  <div class="controls">
+    <input type="time" id="alarmTime">
+    <button class="set-btn" onclick="setAlarm()">Set Alarm</button>
+  </div>
+
+  <ul class="alarm-list" id="alarmsList"></ul>
+
+  <!-- Hidden buttons shown when alarm rings -->
+  <div id="ringOptions" style="display:none;">
+    <button class="snooze-btn" onclick="snoozeAlarm()">Snooze 5 mins</button>
+    <button class="dismiss-btn" onclick="dismissAlarm()">Dismiss</button>
+  </div>
+
+  <audio id="alarmSound" src="alarm.mp3" preload="auto"></audio>
+
+  <script>
+    const clock = document.getElementById('clock');
+    const alarmsList = document.getElementById('alarmsList');
+    const alarmSound = document.getElementById('alarmSound');
+    const ringOptions = document.getElementById('ringOptions');
+    let alarms = [];
+    let ringing = false;
+    let currentAlarm = null;
+
+    // Update clock every second
+    setInterval(() => {
+      const now = new Date();
+      clock.textContent = now.toLocaleTimeString();
+      checkAlarms(now);
+    }, 1000);
+
+    // Set a new alarm
+    function setAlarm() {
+      const time = document.getElementById('alarmTime').value;
+      if (!time) return alert("Please select a time!");
+      alarms.push(time);
+      renderAlarms();
+      alert(`Alarm set for ${time}`);
+    }
+
+    // Display alarms
+    function renderAlarms() {
+      alarmsList.innerHTML = alarms.map((t, i) => 
+        `<li>${t} <button class="delete-btn" onclick="deleteAlarm(${i})">Delete</button></li>`
+      ).join('');
+    }
+
+    // Delete alarm
+    function deleteAlarm(i) {
+      alarms.splice(i, 1);
+      renderAlarms();
+    }
+
+    // Check if alarm time matches current time
+    function checkAlarms(now) {
+      const current = now.toTimeString().slice(0,5);
+      alarms.forEach(t => {
+        if (t === current && !ringing) {
+          ringing = true;
+          currentAlarm = t;
+          ringAlarm();
+        }
+      });
+    }
+
+    // Ringing function
+    function ringAlarm() {
+      alarmSound.play();
+      ringOptions.style.display = "block";
+      alert("⏰ Alarm is ringing!");
+    }
+
+    // Snooze (delay by 5 minutes)
+    function snoozeAlarm() {
+      alarmSound.pause();
+      alarmSound.currentTime = 0;
+      ringOptions.style.display = "none";
+      ringing = false;
+
+      let [hours, minutes] = currentAlarm.split(':').map(Number);
+      minutes += 5;
+      if (minutes >= 60) {
+        minutes -= 60;
+        hours = (hours + 1) % 24;
+      }
+      const newTime = `${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}`;
+      alarms.push(newTime);
+      renderAlarms();
+      alert(`Snoozed for 5 minutes (Next: ${newTime})`);
+    }
+
+    // Dismiss alarm
+    function dismissAlarm() {
+      alarmSound.pause();
+      alarmSound.currentTime = 0;
+      ringOptions.style.display = "none";
+      ringing = false;
+      alarms = alarms.filter(a => a !== currentAlarm);
+      renderAlarms();
+      alert("Alarm dismissed!");
+    }
+  </script>
+
+</body>
+</html>
